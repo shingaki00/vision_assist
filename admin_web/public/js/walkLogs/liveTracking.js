@@ -2,7 +2,13 @@
 // このモジュールは「end_time がまだ無い = 進行中の歩行ログ」を
 // 一定間隔でポーリングし、線を伸ばしながら描画する役割を持つ。
 
-import { ROUTE_STYLE, markerColors, toLatLngs, fitMapToPoints, createMarker } from "./script.js";
+import {
+  ROUTE_STYLE,
+  markerColors,
+  toLatLngs,
+  fitMapToPoints,
+  createMarker,
+} from "./script.js";
 
 const API_BASE = "http://localhost:3000";
 const POLL_INTERVAL_MS = 5000; // ポーリング間隔（ミリ秒）※必要に応じて調整
@@ -14,7 +20,6 @@ let pollTimer = null;
 let liveLogId = null;
 let lastTimestamp = null;
 let callbacks = {};
-
 
 // ライブ監視を開始する
 // initialPoints: 選択した時点で既に届いているGPS点（時系列順ソート済み）
@@ -63,8 +68,19 @@ function drawInitial(map, initialPoints) {
 
   fitMapToPoints(map, latLngs);
 
-  startMarker = createMarker(map, latLngs[0], markerColors().start, "出発地点", "<b>出発地点</b>");
-  currentPositionMarker = createMarker(map, latLngs[latLngs.length - 1], markerColors().current, "現在地");
+  startMarker = createMarker(
+    map,
+    latLngs[0],
+    markerColors().start,
+    "出発地点",
+    "<b>出発地点</b>",
+  );
+  currentPositionMarker = createMarker(
+    map,
+    latLngs[latLngs.length - 1],
+    markerColors().current,
+    "現在地",
+  );
 }
 
 // サーバーに新しいGPS点・ログ完了状態を問い合わせる
@@ -77,15 +93,15 @@ async function poll(map, logId) {
     const allPoints = await gpsRes.json();
 
     const sorted = allPoints
-      .filter(g => String(g.log_id) === String(logId))
+      .filter((g) => String(g.log_id) === String(logId))
       .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
     const newPoints = lastTimestamp
-      ? sorted.filter(p => new Date(p.timestamp) > new Date(lastTimestamp))
+      ? sorted.filter((p) => new Date(p.timestamp) > new Date(lastTimestamp))
       : sorted;
 
     if (newPoints.length > 0) {
-      newPoints.forEach(p => appendPoint(map, p));
+      newPoints.forEach((p) => appendPoint(map, p));
       lastTimestamp = newPoints[newPoints.length - 1].timestamp;
       callbacks.onNewPoints?.(newPoints);
     }
@@ -94,7 +110,7 @@ async function poll(map, logId) {
     // server.js には /walkingLogs/:id が無いため、一覧取得から探す
     const logsRes = await fetch(`${API_BASE}/walkingLogs`);
     const logs = await logsRes.json();
-    const updatedLog = logs.find(l => String(l.id) === String(logId));
+    const updatedLog = logs.find((l) => String(l.id) === String(logId));
 
     if (updatedLog && updatedLog.end_time) {
       stopLiveTracking();
@@ -112,7 +128,12 @@ function appendPoint(map, point) {
   polyline.getPath().push(latLng);
 
   if (!currentPositionMarker) {
-    currentPositionMarker = createMarker(map, latLng, markerColors().current, "現在地");
+    currentPositionMarker = createMarker(
+      map,
+      latLng,
+      markerColors().current,
+      "現在地",
+    );
   } else {
     currentPositionMarker.setPosition(latLng);
   }
