@@ -151,6 +151,47 @@ h1 {
   color: var(--text-muted);
 }
 
+.patient-card input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #ddd;
+  border-radius: 50%; /* 完全な円形 */
+  background-color: #fff;
+  margin-right: 12px;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.patient-card input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #fff;
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.3s ease;
+}
+
+.patient-card input[type="checkbox"]:checked {
+  background-color: #804893;
+  border-color: #804893;
+}
+
+.patient-card input[type="checkbox"]:checked::after {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.patient-card input[type="checkbox"]:focus {
+  outline: 2px solid #804893;
+  outline-offset: 2px;
+}
+
 /* ─── モーダル ──────────────────────────────── */
 .modal {
   display: none;

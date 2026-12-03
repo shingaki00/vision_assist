@@ -51,7 +51,10 @@ try {
 
 // Firestoreからコレクションを取得し、失敗したらフォールバックデータを返す共通関数
 async function fetchCollection(collectionName, fallbackData) {
-  if (!db) return fallbackData;
+  if (!db) {
+    const data = loadTestData();
+    return data[collectionName] || [];
+  }
 
   try {
     const snapshot = await db.collection(collectionName).get();
@@ -62,19 +65,20 @@ async function fetchCollection(collectionName, fallbackData) {
       `Firestore(${collectionName})の読み込みに失敗しました。testData.json を使用します。`,
       e.message,
     );
-    return fallbackData;
+    const data = loadTestData();
+    return data[collectionName] || [];
   }
 }
 
 // ユーザ登録
-const usersFile = path.join(__dirname, "users.json");
-function loadUsers() {
-  if (!fs.existsSync(usersFile)) {
-    return [];
-  }
-  const data = fs.readFileSync(usersFile, "utf-8");
-  return JSON.parse(data || "[]");
-}
+const usersFile = path.join(__dirname, "testData.json");
+// function loadUsers() {
+//   if (!fs.existsSync(usersFile)) {
+//     return [];
+//   }
+//   const data = fs.readFileSync(usersFile, "utf-8");
+//   return JSON.parse(data || "[]");
+// }
 
 function saveUsers(users) {
   fs.writeFileSync(usersFile, JSON.stringify(users, null, 2), "utf-8");
@@ -99,8 +103,12 @@ app.post("/addUser", async (req, res) => {
       console.warn(
         "Firebase未接続のため、登録内容は保存されていません（testData.jsonは読み取り専用）",
       );
-      const users = loadUsers();
-      users.push({
+      // const users = loadUsers();
+      const users = loadTestData();
+      if (!Array.isArray(users.patients)) {
+        throw new Error("testData.jsonのpatientsが配列ではありません");
+      }
+      users.patients.push({
         id,
         mail_address,
         password_hash: passwordHash,
@@ -123,19 +131,31 @@ app.post("/addUser", async (req, res) => {
 
 // ユーザ一覧表示
 app.get("/users", async (req, res) => {
-  // const patients = await fetchCollection("patients", testData.patients);
-  // res.json(patients);
   try {
-    const users = loadUsers();
+    // Firebase未接続時はJSONファイルから最新データを取得
+    const data = loadTestData();
+    patients = data.patients;
+
+    console.log("取得したユーザー情報:", patients);
+
+    // const patients = await fetchCollection("patients", testData.patients);
+
+    // patientsが配列か確認
+    if (!Array.isArray(patients)) {
+      throw new Error("patientsが配列ではありません");
+    }
+
+    // const users = loadUsers();
 
     // パスワードは一覧画面に返さない
-    const displayUsers = users.map((user) => ({
+    const displayUsers = patients.map((user) => ({
       id: user.id,
       mail_address: user.mail_address,
       name: user.name,
       age: user.age,
       emergency_note: user.emergency_note,
     }));
+    res.setHeader("Cache-Control", "no-store");
     res.json(displayUsers);
   } catch (error) {
     console.error("ユーザー取得エラー:", error);
@@ -155,22 +175,32 @@ app.delete("/users", (req, res) => {
       });
     }
     // JSONファイルからユーザー情報を取得
-    const users = loadUsers();
-    // 選択されたユーザー以外を残す
-    const remainingUsers = users.filter((user) => !ids.includes(user.id));
+    const users = loadTestData();
+    // const users = loadUsers();
 
-    const deletedCount = users.length - remainingUsers.length;
+    if (!Array.isArray(users.patients)) {
+      throw new Error("patientsが配列ではありません");
+    }
+
+    // 選択されたユーザー以外を残す
+    const remainingUsers = users.patients.filter(
+      (user) => !ids.includes(user.id),
+    );
+
+    const deletedCount = users.patients.length - remainingUsers.length;
 
     if (deletedCount === 0) {
       return res.status(404).json({
         message: "削除対象が見つかりません",
       });
     }
+
+    users.patients = remainingUsers;
     // JSONファイルに保存
-    saveUsers(remainingUsers);
+    saveUsers(users);
 
     try {
-      recordActivity(
+      const notification = recordActivity(
         "ユーザー削除",
         `${deletedCount}件のユーザが削除されました`,
       );
