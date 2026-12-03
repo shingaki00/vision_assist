@@ -6,10 +6,25 @@ const closeBtn = document.getElementById("closeBtn");
 let allPatients = []; // allPatientsにJSON全件を保持しておく
 
 // JSON読み込み
-fetch("http://localhost:3000/users")
-  .then((response) => response.json())
+fetch("http://localhost:3000/users", {
+  cache: "no-store",
+})
+  .then((response) => {
+    // console.log("サーバーの応答:", response.status);
+    return response.json();
+  })
   .then((data) => {
+    // console.log("取得したデータ:", data);
+
     allPatients = data;
+
+    if (!Array.isArray(data)) {
+      console.error("ユーザー情報が配列ではありません");
+      return;
+    }
+
+    patientList.innerHTML = "";
+
     data.forEach((patient) => {
       createPatientCard(patient);
     });
@@ -60,14 +75,13 @@ function toggleSelectionMode() {
 }
 // 全選択
 function selectAllUsers() {
-  if (selectedUserId.size === users.length) {
+  if (selectedUserId.size === allPatients.length) {
     selectedUserId.clear();
   } else {
-    users.forEach((user) => {
+    allPatients.forEach((user) => {
       selectedUserId.add(user.id);
     });
   }
-  // createPatientCard(users);
   renderUsers();
   updateSelectedCount();
 }
@@ -133,7 +147,7 @@ async function fetchUsers() {
       throw new Error("ユーザー情報を取得できませんでした");
     }
 
-    users = await response.json();
+    allPatients = await response.json();
     // console.log("取得したユーザー情報:", allPatients);
 
     renderUsers();
@@ -152,7 +166,7 @@ function renderUsers() {
   }
   patientList.innerHTML = "";
 
-  users.forEach((patient) => {
+  allPatients.forEach((patient) => {
     createPatientCard(patient);
   });
 }
@@ -197,7 +211,7 @@ async function deleteUsers() {
     alert(data.message);
 
     selectedUserId.clear();
-    await createPatientCard();
+    await fetchUsers();
   } catch (error) {
     console.error("削除エラー:", error);
     alert("ユーザーを削除できませんでした");
